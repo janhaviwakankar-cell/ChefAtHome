@@ -1,47 +1,35 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 
-const userSchema = new mongoose.Schema({
-    name: {
-        type: String,
-        required: true
+const UserSchema = new mongoose.Schema({
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true },
+    password: { type: String, required: true },
+    role: { type: String, enum: ['customer', 'chef', 'admin'], default: 'customer' },
+    
+    // Chef Specific Fields
+    chefProfile: {
+        bio: { type: String },
+        experience: { type: Number },
+        hourlyRate: { type: Number },
+        isOnline: { type: Boolean, default: false },
+        
+        // NEW FIELD: Cost of groceries per guest
+        ingredientsCost: { type: Number, default: 300 }, 
+        // NEW FIELDS: Rating Stats
+        rating: { type: Number, default: 0 }, // Average (e.g., 4.5)
+        reviewCount: { type: Number, default: 0 }, // Total (e.g., 12 reviews)
+        isVerified: { type: Boolean, default: false },
+        documents: [{
+            docType: String,
+            filePath: String
+        }],
+        menu: [{
+            name: String,
+            price: Number // Note: We can keep price for "Extra dishes" or set to 0 if included in hourly rate
+        }]
     },
-    email: {
-        type: String,
-        required: true,
-        unique: true
-    },
-    password: {
-        type: String,
-        required: true
-    },
-    role: {
-        type: String,
-        enum: ['customer', 'chef', 'admin'],
-        default: 'customer'
-    },
-    phone: {
-        type: String
-    },
-    // Useful for tracking when they joined
-    createdAt: {
-        type: Date,
-        default: Date.now
-    }
+    
+    createdAt: { type: Date, default: Date.now }
 });
 
-// --- SECURITY: Hash password before saving ---
-userSchema.pre('save', async function(next) {
-    if (!this.isModified('password')) {
-        next();
-    }
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-});
-
-// --- HELPER: Check if password matches ---
-userSchema.methods.matchPassword = async function(enteredPassword) {
-    return await bcrypt.compare(enteredPassword, this.password);
-};
-
-module.exports = mongoose.model('User', userSchema);
+module.exports = mongoose.model('User', UserSchema);

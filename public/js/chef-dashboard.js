@@ -1,295 +1,279 @@
-// --- STATE ---
-let incomingRequests = [];
-let myMenu = []; 
-let chefProfile = null;
-const user = JSON.parse(localStorage.getItem('user'));
-const token = localStorage.getItem('token'); // Important: Get token for requests
-let isOnline = false;
+document.addEventListener('DOMContentLoaded', async () => {
+    console.log("🚀 Chef Dashboard Script Loaded");
 
-// --- DOM ELEMENTS ---
-const requestsContainer = document.getElementById('requestsContainer');
-const statusPill = document.getElementById('statusPill');
-const statusText = document.getElementById('statusText');
-const sidebarMenuList = document.getElementById('sidebarMenuList');
-const menuModal = document.getElementById('menuModal');
-const liveIndicator = document.getElementById('liveIndicator');
+    // 1. Gatekeeper & User Info
+    const userStr = localStorage.getItem('user');
+    if (!userStr) { window.location.href = 'login.html'; return; }
+    const user = JSON.parse(userStr);
 
-// --- INITIAL RENDER ---
-document.addEventListener('DOMContentLoaded', () => {
-    if (!token) {
-        window.location.href = 'login.html';
-        return;
-    }
-    
-    // Logout Logic
-    const logoutBtn = document.getElementById('logout-btn');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            localStorage.clear();
-            window.location.href = 'index.html';
-        });
-    }
+    document.querySelector('.user-name strong').innerText = user.name;
 
-    initDashboard();
+    // 2. Fetch Full Chef Data (Profile, Rates, Status)
+    await loadChefData(user.id);
+
+    // 3. Fetch Bookings & Earnings
+    fetchBookings(user.id);
 });
 
-async function initDashboard() {
-    await fetchMyProfile();
-    if (chefProfile) {
-        fetchIncomingRequests();
-        // If profile has isOnline status, use it
-        if (chefProfile.isOnline) {
-            isOnline = true;
-            updateOnlineUI();
-        }
-    } else {
-        // If user is chef but has no profile, maybe redirect to onboarding
-        console.log("No chef profile found.");
+// --- NEW: LOGOUT FUNCTIONALITY ---
+window.logout = function() {
+    if(confirm("Are you sure you want to log out?")) {
+        localStorage.removeItem('user');
+        window.location.href = 'index.html'; // Assuming you have an index or login page
     }
 }
 
-// --- API: GET PROFILE ---
-async function fetchMyProfile() {
+// --- LOAD CHEF PROFILE DATA ---
+async function loadChefData(chefId) {
     try {
-        const res = await fetch('/api/chef/me', {
-            method: 'GET',
-            headers: {
-                'x-auth-token': token
-            }
-        });
+        const res = await fetch(`http://localhost:3000/api/user/${chefId}`);
+        const user = await res.json();
+        const profile = user.chefProfile;
 
-        if (res.ok) {
-            chefProfile = await res.json();
-            myMenu = chefProfile.menu || [];
-            renderSidebarMenu();
-        } else {
-            console.error("Profile not found");
-        }
-    } catch (e) {
-        console.error("Error loading profile", e);
-    }
-}
-
-// --- API: FETCH REQUESTS ---
-async function fetchIncomingRequests() {
-    try {
-        // Correct endpoint for logged-in chef
-        const res = await fetch('/api/bookings/chef', {
-            method: 'GET',
-            headers: {
-                'x-auth-token': token
-            }
-        });
+        // --- SAFE UI UPDATES ---
         
-        if (res.ok) {
-            const allBookings = await res.json();
-            // Filter bookings that are pending
-            incomingRequests = allBookings.filter(b => b.status === 'pending');
-            renderRequests();
-        }
-    } catch (e) {
-        console.error("Error fetching requests", e);
+        // 1. Hourly Rate
+        const hourlyEl = document.getElementById('dispHourly');
+        if (hourlyEl) hourlyEl.innerText = `₹${profile.hourlyRate || 0}`;
+        
+        // 2. Edit Modal Inputs
+        const editHourlyInput = document.getElementById('editHourly');
+        if (editHourlyInput) editHourlyInput.value = profile.hourlyRate || 0;
+
+        const editGroceryInput = document.getElementById('editGrocery');
+        if (editGroceryInput) editGroceryInput.value = profile.ingredientsCost || 0;
+
+        // 3. Grocery Display
+        const groceryEl = document.getElementById('dispGrocery');
+        if (groceryEl) groceryEl.innerText = `₹${profile.ingredientsCost || 0}`;
+        
+        // 4. Update Online Status UI
+        updateStatusUI(profile.isOnline);
+
+        // 5. Render Menu
+        renderMenu(profile.menu);
+
+    } catch(err) { 
+        console.error("Error loading profile:", err); 
     }
 }
 
-// --- API: UPDATE REQUEST STATUS ---
-async function updateBookingStatus(bookingId, newStatus) {
+// --- FETCH BOOKINGS & EARNINGS ---
+async function fetchBookings(chefId) {
+    const container = document.getElementById('requestsContainer');
+
     try {
-        const res = await fetch(`/api/bookings/${bookingId}/status`, {
+        const res = await fetch(`http://localhost:3000/api/bookings/my?userId=${chefId}&role=chef`);
+        const bookings = await res.json();
+
+        // 1. Calculate Earnings
+        const earnings = bookings
+            .filter(b => b.status === 'confirmed' || b.status === 'completed')
+            .reduce((sum, b) => sum + b.totalPrice, 0);
+        
+        document.getElementById('weeklyEarnings').innerText = `₹${earnings.toLocaleString()}`;
+
+        // 2. Render Pending Requests
+        const pending = bookings.filter(b => b.status === 'pending');
+
+        if (pending.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state-box">
+                    <div class="spinner" style="border-top-color: #333; animation: none; border-color: #333;">
+                        <i class="fas fa-check" style="color: #666; padding-top:2px;"></i>
+                    </div>
+                    <h3>All Caught Up!</h3>
+                    <p>No new requests pending approval.</p>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = pending.map(req => {
+            const dishListHtml = req.dishes && req.dishes.length > 0 
+                ? req.dishes.map(d => `<span class="dish-tag-small">${d.name}</span>`).join(' ')
+                : "<span>No specific dishes</span>";
+
+            return `
+            <div class="request-card" id="req-${req._id}">
+                <div class="req-header">
+                    <div>
+                        <h4>${req.customer ? req.customer.name : 'Customer'}</h4>
+                        <div class="req-meta">
+                            <i class="fas fa-map-marker-alt"></i> Pune &nbsp;&bull;&nbsp; 
+                            <i class="fas fa-calendar"></i> ${req.date}
+                        </div>
+                    </div>
+                    <div class="new-badge">NEW</div>
+                </div>
+                
+                <div class="req-items">
+                    <div class="req-items-row">
+                        <span><i class="fas fa-users"></i> ${req.guests} Guests</span>
+                        <span><i class="fas fa-clock"></i> 4 Hour Shift</span>
+                    </div>
+                    
+                    <div style="border-top:1px solid rgba(255,255,255,0.05); padding-top:10px; margin-top:10px;">
+                        <span style="font-size:0.8rem; color:#94a3b8; display:block; margin-bottom:5px;">Menu Requested:</span>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                            ${dishListHtml}
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                     <span style="color:#94a3b8; font-size:0.9rem;">Total Payout</span>
+                     <span class="req-total">₹${req.totalPrice}</span>
+                </div>
+
+                <div class="req-actions">
+                    <button class="btn-accept" onclick="updateStatus('${req._id}', 'confirmed')">Accept Order</button>
+                    <button class="btn-reject" onclick="updateStatus('${req._id}', 'rejected')">Reject</button>
+                </div>
+            </div>
+            `;
+        }).join('');
+
+    } catch (err) {
+        console.error(err);
+        container.innerHTML = '<p style="color:#ef4444; text-align:center;">Failed to load data.</p>';
+    }
+}
+
+// --- ACTION: ACCEPT / REJECT ---
+window.updateStatus = async function(bookingId, status) {
+    const card = document.getElementById(`req-${bookingId}`);
+    card.style.opacity = '0.5';
+    card.style.pointerEvents = 'none';
+
+    try {
+        const res = await fetch(`http://localhost:3000/api/bookings/${bookingId}`, {
             method: 'PUT',
-            headers: { 
-                'Content-Type': 'application/json',
-                'x-auth-token': token
-            },
-            body: JSON.stringify({ status: newStatus })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
         });
 
         if (res.ok) {
-            // Remove locally and re-render
-            incomingRequests = incomingRequests.filter(b => b._id !== bookingId);
-            renderRequests();
-            alert(`Order ${newStatus}!`);
-            // Refresh bookings to be safe
-            fetchIncomingRequests();
-        } else {
-            const data = await res.json();
-            alert(data.msg || "Failed to update order");
+            card.innerHTML = `<div style="padding:40px; text-align:center; color:#22c55e; font-weight:bold;"><i class="fas fa-check-circle"></i> ${status}</div>`;
+            setTimeout(() => {
+                card.remove();
+                const user = JSON.parse(localStorage.getItem('user'));
+                fetchBookings(user.id);
+            }, 1000);
         }
-    } catch (e) {
-        console.error(e);
+    } catch (err) {
+        console.error(err);
         alert("Server Error");
+        card.style.opacity = '1';
     }
 }
 
-// --- API: ADD DISH ---
-window.addDish = async function() {
-    const nameInput = document.getElementById('newDishName');
-    const priceInput = document.getElementById('newDishPrice');
-    const btn = document.querySelector('#menuModal .btn-primary');
-    
-    if (nameInput.value && priceInput.value) {
-        const originalText = btn.innerText;
-        btn.innerText = "Saving...";
+// --- ONLINE / OFFLINE TOGGLE ---
+window.toggleOnlineStatus = async function() {
+    const user = JSON.parse(localStorage.getItem('user'));
+    const pill = document.getElementById('statusPill');
+    const currentlyOnline = pill.classList.contains('online');
+    const newState = !currentlyOnline;
 
-        const newDish = {
-            name: nameInput.value,
-            price: parseInt(priceInput.value),
-            description: "Delicious homemade dish" // Default description if input missing
-        };
+    // 1. Optimistic UI Update
+    updateStatusUI(newState);
 
-        try {
-            const res = await fetch('/api/chef/menu', {
-                method: 'POST',
-                headers: { 
-                    'Content-Type': 'application/json',
-                    'x-auth-token': token 
-                },
-                body: JSON.stringify(newDish)
-            });
+    // 2. API Call
+    try {
+        await fetch('http://localhost:3000/api/chef/status', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ userId: user.id, isOnline: newState })
+        });
+    } catch(err) {
+        console.error(err);
+        updateStatusUI(!newState); // Revert UI on failure
+    }
+}
 
-            if (res.ok) {
-                // The backend returns the updated menu array
-                const updatedMenu = await res.json();
-                myMenu = updatedMenu; 
-                renderSidebarMenu();
-                closeMenuModal();
-                nameInput.value = '';
-                priceInput.value = '';
-            } else {
-                const data = await res.json();
-                alert(data.msg || "Failed to add dish.");
-            }
-        } catch (e) {
-            console.error(e);
-            alert("Error adding dish");
-        }
-        
-        btn.innerText = originalText;
+function updateStatusUI(isOnline) {
+    const pill = document.getElementById('statusPill');
+    const text = document.getElementById('statusText');
+    const indicator = document.getElementById('liveIndicator');
+
+    if (isOnline) {
+        pill.classList.remove('offline');
+        pill.classList.add('online');
+        text.innerText = "You are Accepting Orders Now";
+        if(indicator) indicator.classList.remove('hidden');
     } else {
-        alert("Please fill in name and price");
+        pill.classList.remove('online');
+        pill.classList.add('offline');
+        text.innerText = "Start Accepting Orders";
+        if(indicator) indicator.classList.add('hidden');
     }
 }
 
-window.deleteDish = async function(index) {
-    if(confirm("Delete this dish?")) {
-        // For now, we update the whole profile menu without this item
-        // A better approach in backend would be a DELETE endpoint for specific dish ID
-        myMenu.splice(index, 1);
-        
-        // Save the *entire* updated menu
-        try {
-            const res = await fetch('/api/chef', {
-                method: 'POST', // Using update profile route
-                headers: { 
-                    'Content-Type': 'application/json',
-                    'x-auth-token': token
-                },
-                body: JSON.stringify({ menu: myMenu })
-            });
-            
-            if(res.ok) {
-                renderSidebarMenu();
-            }
-        } catch(e) {
-            console.error(e);
-        }
+// --- MENU MANAGEMENT ---
+function renderMenu(menu) {
+    const list = document.getElementById('sidebarMenuList');
+    if(!menu || menu.length === 0) {
+        list.innerHTML = '<li style="color:#64748b; font-style:italic; padding:10px; text-align:center;">No dishes added yet.</li>';
+        return;
     }
-}
-
-// --- MENU UI ---
-function renderSidebarMenu() {
-    if (!sidebarMenuList) return;
-    sidebarMenuList.innerHTML = myMenu.map((item, index) => `
+    list.innerHTML = menu.map(item => `
         <li>
             <span>${item.name}</span>
-            <div style="display:flex; align-items:center; gap:10px;">
-                <span class="price-badge">₹${item.price}</span>
-                <i class="fas fa-trash" style="color:#ef4444; cursor:pointer; font-size:0.8rem;" onclick="deleteDish(${index})"></i>
-            </div>
+            ${item.price > 0 ? `<span class="price-badge">+₹${item.price}</span>` : ''}
         </li>
     `).join('');
 }
 
-window.openMenuModal = function() { menuModal.classList.remove('hidden'); }
-window.closeMenuModal = function() { menuModal.classList.add('hidden'); }
+window.addDish = async function() {
+    const nameInput = document.getElementById('newDishName');
+    const priceInput = document.getElementById('newDishPrice');
+    const user = JSON.parse(localStorage.getItem('user'));
 
-// --- ONLINE TOGGLE ---
-window.toggleOnline = function() {
-    isOnline = !isOnline;
-    updateOnlineUI();
+    if(!nameInput.value) { alert("Enter Dish Name"); return; }
+
+    try {
+        const res = await fetch('http://localhost:3000/api/chef/menu', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                userId: user.id,
+                dish: { 
+                    name: nameInput.value, 
+                    price: priceInput.value ? parseInt(priceInput.value) : 0 
+                }
+            })
+        });
+
+        if(res.ok) {
+            loadChefData(user.id);
+            closeMenuModal();
+            nameInput.value = '';
+            priceInput.value = '';
+        }
+    } catch(err) { alert("Server Error"); }
 }
 
-function updateOnlineUI() {
-    if (isOnline) {
-        statusPill.classList.remove('offline');
-        statusPill.classList.add('online');
-        statusText.innerText = "You are Online";
-        if(liveIndicator) liveIndicator.classList.remove('hidden');
-        renderRequests();
-    } else {
-        statusPill.classList.remove('online');
-        statusPill.classList.add('offline');
-        statusText.innerText = "Go Online";
-        if(liveIndicator) liveIndicator.classList.add('hidden');
+// --- SETTINGS ---
+window.saveSettings = async function() {
+    const user = JSON.parse(localStorage.getItem('user'));
+    const hourlyRate = document.getElementById('editHourly').value;
+    const ingredientsCost = document.getElementById('editGrocery').value;
+
+    try {
+        const res = await fetch('http://localhost:3000/api/chef/settings', {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ userId: user.id, hourlyRate, ingredientsCost })
+        });
         
-        requestsContainer.innerHTML = `
-            <div class="empty-state-box">
-                <div class="empty-icon"><i class="fas fa-power-off"></i></div>
-                <h3>You are currently Offline</h3>
-                <p>Go online to start receiving cooking requests nearby.</p>
-                <button class="btn-primary" style="margin-top:15px; width:auto; padding:10px 20px;" onclick="toggleOnline()">Go Online Now</button>
-            </div>`;
-    }
+        if(res.ok) {
+            loadChefData(user.id);
+            closeSettingsModal();
+        }
+    } catch(err) { alert("Failed to save settings"); }
 }
 
-function renderRequests() {
-    if (!isOnline) return;
-
-    if (incomingRequests.length === 0) {
-        requestsContainer.innerHTML = '<div class="empty-state-box"><p>No pending requests at the moment.</p></div>';
-        return;
-    }
-
-    requestsContainer.innerHTML = incomingRequests.map(req => {
-        const customerName = req.user && req.user.name ? req.user.name : "Customer";
-        const dateStr = new Date(req.date).toLocaleDateString();
-
-        return `
-        <div class="request-card" id="req-${req._id}">
-            <div class="req-header">
-                <div class="customer-info">
-                    <h4>${customerName}</h4>
-                    <div class="req-meta"><i class="fas fa-map-marker-alt"></i> View Location</div>
-                    <div class="req-meta" style="margin-top:5px; font-size:0.8rem;">
-                        <i class="far fa-calendar"></i> ${dateStr} | <i class="far fa-clock"></i> ${req.time}
-                    </div>
-                </div>
-                <div style="background:#334155; padding:5px 10px; border-radius:6px; height:fit-content; font-size:0.8rem;">NEW</div>
-            </div>
-            
-            <div class="req-items">
-                <strong>Guests:</strong> ${req.guests}<br>
-                <strong>Requests:</strong> ${req.specialRequests || 'None'}
-            </div>
-            <!-- <div class="req-total">₹${req.totalPrice || '0'}</div> -->
-
-            <div class="req-actions">
-                <button class="btn-accept" onclick="acceptRequest('${req._id}')">Accept Order</button>
-                <button class="btn-reject" onclick="rejectRequest('${req._id}')">Reject</button>
-            </div>
-        </div>
-    `}).join('');
-}
-
-window.acceptRequest = function(id) {
-    if(confirm("Accept this booking?")) {
-        updateBookingStatus(id, 'confirmed');
-    }
-}
-
-window.rejectRequest = function(id) {
-    if(confirm("Reject this booking?")) {
-        updateBookingStatus(id, 'rejected');
-    }
-}
+// --- MODAL HELPERS ---
+window.openMenuModal = () => document.getElementById('menuModal').classList.remove('hidden');
+window.closeMenuModal = () => document.getElementById('menuModal').classList.add('hidden');
+window.openSettingsModal = () => document.getElementById('settingsModal').classList.remove('hidden');
+window.closeSettingsModal = () => document.getElementById('settingsModal').classList.add('hidden');

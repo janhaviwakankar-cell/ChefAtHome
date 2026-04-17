@@ -1,161 +1,162 @@
-// --- STATE MANAGEMENT ---
-let selectedFile = null;
-let menuItems = [];
-const user = JSON.parse(localStorage.getItem('user'));
+// Data Store to hold values across steps
+let onboardingData = {
+    userId: null,
+    idFile: null,
+    bio: "",
+    experience: 0,
+    hourlyRate: 0,
+    menu: []
+};
 
-// --- DOM ELEMENTS ---
-const stepCount = document.getElementById('stepCount');
-const progressBar = document.getElementById('progressBar');
-const dropZone = document.getElementById('dropZone');
-const fileInput = document.getElementById('fileInput');
-const filePreview = document.getElementById('filePreview');
-const fileName = document.getElementById('fileName');
-
-// --- NAVIGATION LOGIC ---
-window.nextStep = function(step) {
-    // Validation for Step 1
-    if (step === 2 && !selectedFile) {
-        alert("Please upload your ID proof first.");
+// Check if user is logged in
+document.addEventListener('DOMContentLoaded', () => {
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+        window.location.href = 'login.html';
         return;
     }
+    const user = JSON.parse(userStr);
+    onboardingData.userId = user.id;
+    console.log("Logged in User ID:", onboardingData.userId);
+});
 
+// --- NAVIGATION LOGIC ---
+function nextStep(stepNumber) {
     // Hide all steps
     document.querySelectorAll('.form-step').forEach(el => el.classList.add('hidden'));
     
-    // Show target step
-    document.getElementById(`step${step}`).classList.remove('hidden');
+    // Show requested step
+    document.getElementById(`step${stepNumber}`).classList.remove('hidden');
     
-    // Update Progress
-    const progress = step === 1 ? '33%' : step === 2 ? '66%' : '100%';
-    progressBar.style.width = progress;
-    stepCount.innerText = step;
+    // Update Header Text
+    document.getElementById('stepCount').innerText = stepNumber;
+    
+    // Update Progress Bar
+    const percent = (stepNumber / 3) * 100;
+    document.getElementById('progressBar').style.width = `${percent}%`;
+
+    // Save Data from previous steps
+    saveCurrentStepData(stepNumber - 1);
 }
 
-// --- FILE UPLOAD LOGIC ---
-dropZone.addEventListener('click', () => fileInput.click());
-
-dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.style.borderColor = '#FF512F';
-    dropZone.style.background = 'rgba(255, 81, 47, 0.1)';
-});
-
-dropZone.addEventListener('dragleave', () => {
-    dropZone.style.borderColor = 'rgba(255,255,255,0.2)';
-    dropZone.style.background = 'transparent';
-});
-
-dropZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropZone.style.borderColor = 'rgba(255,255,255,0.2)';
-    dropZone.style.background = 'transparent';
-    
-    if (e.dataTransfer.files.length > 0) {
-        handleFiles(e.dataTransfer.files[0]);
+function saveCurrentStepData(prevStep) {
+    if (prevStep === 1) {
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput.files.length > 0) {
+            onboardingData.idFile = fileInput.files[0];
+            
+            // Show preview UI
+            document.getElementById('dropZone').classList.add('hidden');
+            document.getElementById('filePreview').classList.remove('hidden');
+            document.getElementById('fileName').innerText = fileInput.files[0].name;
+        }
     }
-});
+    else if (prevStep === 2) {
+        // We select the inputs specifically by their placeholder or order
+        // Note: In your HTML, inputs don't have IDs, so we use precise selectors
+        const rateInput = document.querySelector('#step2 input[placeholder="e.g. 500"]');
+        const expInput = document.querySelector('#step2 input[placeholder="e.g. 5"]');
+        const bioInput = document.querySelector('#step2 textarea');
 
-fileInput.addEventListener('change', () => {
-    if (fileInput.files.length > 0) {
-        handleFiles(fileInput.files[0]);
+        if(rateInput) onboardingData.hourlyRate = rateInput.value;
+        if(expInput) onboardingData.experience = expInput.value;
+        if(bioInput) onboardingData.bio = bioInput.value;
+
+        console.log("Step 2 Data Saved:", onboardingData);
     }
-});
-
-function handleFiles(file) {
-    selectedFile = file; // Store file for submission
-    
-    dropZone.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><p>Processing...</p>';
-    
-    setTimeout(() => {
-        dropZone.classList.add('hidden');
-        filePreview.classList.remove('hidden');
-        fileName.innerText = file.name;
-    }, 1000);
 }
 
-// --- MENU LOGIC (STEP 3) ---
+// --- FILE UPLOAD UI ---
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+if(dropZone && fileInput) {
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+            saveCurrentStepData(1);
+        }
+    });
+}
+
+// --- MENU LOGIC (Step 3) ---
 const addDishBtn = document.querySelector('.btn-icon-add');
 const dishContainer = document.querySelector('.added-dishes');
 
-// Input Selectors (Using placeholders to identify them)
-const dishNameInput = document.querySelector('input[placeholder*="Dish Name"]');
-const dishPriceInput = document.querySelector('input[placeholder*="Price"]');
+if(addDishBtn) {
+    addDishBtn.addEventListener('click', () => {
+        const inputs = document.querySelectorAll('.dish-inputs input');
+        // Inputs: [0] = Name, [1] = Price
+        const name = inputs[0].value;
+        const price = inputs[1].value;
 
-addDishBtn.addEventListener('click', () => {
-    const name = dishNameInput.value;
-    const price = dishPriceInput.value;
+        if (name && price) {
+            // Add to array
+            onboardingData.menu.push({ name, price });
 
-    if (name && price) {
-        // Add to State
-        menuItems.push({ name, price });
+            // Add visual tag
+            const tag = document.createElement('div');
+            tag.className = 'dish-tag';
+            tag.innerHTML = `${name} - ₹${price} <i class="fas fa-times"></i>`;
+            
+            // Add click listener for removing
+            tag.querySelector('i').addEventListener('click', function() {
+                removeDish(this, name);
+            });
+            
+            dishContainer.appendChild(tag);
 
-        // Update UI
-        const tag = document.createElement('div');
-        tag.className = 'dish-tag';
-        tag.innerHTML = `${name} (₹${price}) <i class="fas fa-times" onclick="removeDish('${name}', this)"></i>`;
-        dishContainer.appendChild(tag);
-
-        // Clear Inputs
-        dishNameInput.value = '';
-        dishPriceInput.value = '';
-    }
-});
-
-window.removeDish = function(name, el) {
-    menuItems = menuItems.filter(item => item.name !== name);
-    el.parentElement.remove();
+            // Clear inputs
+            inputs[0].value = '';
+            inputs[1].value = '';
+        } else {
+            alert("Please enter both dish name and price");
+        }
+    });
 }
 
-// --- SUBMIT APPLICATION (API CALL) ---
-window.finishOnboarding = async function() {
-    // 1. Collect Data from Step 2 Inputs
-    const hourlyRate = document.querySelector('input[placeholder*="500"]').value;
-    const experienceYears = document.querySelector('input[placeholder*="5"]').value;
-    const bio = document.querySelector('textarea').value;
+function removeDish(iconElement, dishName) {
+    iconElement.parentElement.remove();
+    onboardingData.menu = onboardingData.menu.filter(d => d.name !== dishName);
+}
 
-    // Validation
-    if(!hourlyRate || !experienceYears || menuItems.length === 0) {
-        alert("Please fill all details and add at least one dish.");
-        return;
-    }
+// --- FINAL SUBMIT ---
+async function finishOnboarding() {
+    console.log("Submitting Data:", onboardingData);
+
+    const formData = new FormData();
+    formData.append('userId', onboardingData.userId);
+    formData.append('idProof', onboardingData.idFile); 
+    formData.append('bio', onboardingData.bio);
+    formData.append('experience', onboardingData.experience);
+    formData.append('hourlyRate', onboardingData.hourlyRate);
+    formData.append('menu', JSON.stringify(onboardingData.menu));
 
     const btn = document.querySelector('#step3 .btn-glow');
     const originalText = btn.innerText;
     btn.innerText = "Submitting...";
-    btn.disabled = true;
-
-    // 2. Prepare FormData
-    const formData = new FormData();
-    formData.append('userId', user._id); // Assuming user object has _id
-    formData.append('bio', bio);
-    formData.append('experienceYears', experienceYears);
-    formData.append('hourlyRate', hourlyRate);
-    formData.append('menu', JSON.stringify(menuItems)); // Send array as string
-    formData.append('idProof', selectedFile); // The actual file
 
     try {
-        const res = await fetch('/api/chefs/onboarding', {
-            method: 'PUT',
-            body: formData // No Content-Type header needed (browser sets it for FormData)
+        // FIXED PORT: Using 3000 to match your server logs
+        const res = await fetch('http://localhost:3000/api/chef/onboard', {
+            method: 'POST',
+            body: formData
         });
 
+        const data = await res.json();
+
         if (res.ok) {
-            // 3. Show Success Screen
+            // Show Success Screen
             document.querySelectorAll('.form-step').forEach(el => el.classList.add('hidden'));
             document.getElementById('successStep').classList.remove('hidden');
-            progressBar.style.width = '100%';
-            progressBar.style.background = '#2ecc71';
-            stepCount.innerText = "Done";
         } else {
-            const data = await res.json();
-            alert(data.message || "Submission failed");
+            alert(data.msg || "Submission Failed");
             btn.innerText = originalText;
-            btn.disabled = false;
         }
-    } catch (error) {
-        console.error(error);
-        alert("Server Error");
+    } catch (err) {
+        console.error("Submission Error:", err);
+        alert("Server Connection Failed. Ensure server is running on Port 3000.");
         btn.innerText = originalText;
-        btn.disabled = false;
     }
 }

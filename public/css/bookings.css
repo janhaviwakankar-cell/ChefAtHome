@@ -1,216 +1,228 @@
-/* --- PAGE LAYOUT --- */
-.main-content {
-    padding-top: 40px;
-    padding-bottom: 60px;
-    max-width: 800px; /* Narrower focus for list view */
+/* --- VARIABLES --- */
+:root {
+    --bg-dark: #0f172a;
+    --bg-card: #1e293b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --brand-orange: #f97316;
+    --brand-gold: #fbbf24;
+    --brand-blue: #3b82f6;
+    --font-heading: 'Outfit', sans-serif;
+    --font-body: 'Inter', sans-serif;
 }
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    margin: 0;
+    min-height: 100vh;
+}
+
+/* Background Blobs */
+.bg-blob {
+    position: fixed; width: 600px; height: 600px;
+    border-radius: 50%; filter: blur(120px); z-index: -1; opacity: 0.1;
+}
+.blob-1 { top: -200px; left: -200px; background: var(--brand-orange); }
+.blob-2 { bottom: -200px; right: -200px; background: var(--brand-blue); }
+
+.container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+/* --- NAVBAR --- */
+.glass-nav {
+    background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    position: sticky; top: 0; z-index: 100; padding: 1rem 0;
+}
+.nav-content { display: flex; align-items: center; justify-content: space-between; }
+
+.back-link {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text-muted); text-decoration: none;
+    font-weight: 500; transition: 0.2s;
+}
+.back-link:hover { color: var(--brand-orange); transform: translateX(-5px); }
+
+.logo-center { 
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-family: var(--font-heading); font-size: 1.2rem; font-weight: 700; 
+}
+.logo-center span { color: var(--brand-orange); }
+
+.user-profile { display: flex; align-items: center; gap: 15px; }
+
+.avatar {
+    width: 38px; height: 38px; background: linear-gradient(135deg, var(--brand-orange), #ea580c);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+    font-weight: 700; color: white;
+}
+
+.btn-icon-logout {
+    background: rgba(255,255,255,0.05);
+    border: none; color: var(--text-muted);
+    width: 38px; height: 38px; border-radius: 50%;
+    cursor: pointer; transition: 0.3s;
+    display: flex; align-items: center; justify-content: center;
+}
+.btn-icon-logout:hover { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+
+/* --- PAGE HEADER --- */
+.main-content { padding-top: 40px; padding-bottom: 80px; }
 
 .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    padding-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 30px; padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
 }
 
-.page-header h1 { font-family: var(--font-heading); font-size: 2rem; }
+.page-header h1 { font-family: var(--font-heading); font-size: 2rem; margin-bottom: 5px; }
+.text-muted { color: var(--text-muted); font-size: 0.9rem; }
 
-.tabs {
-    background: rgba(255,255,255,0.05);
-    padding: 5px;
+.glass-card-sm {
+    background: rgba(30, 41, 59, 0.4);
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255,255,255,0.05);
     border-radius: 30px;
+    padding: 5px;
     display: flex;
 }
 
 .tab-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    padding: 8px 20px;
-    border-radius: 25px;
-    cursor: pointer;
-    font-weight: 600;
-    transition: 0.3s;
+    background: transparent; border: none; color: var(--text-muted);
+    padding: 8px 24px; border-radius: 25px;
+    cursor: pointer; font-weight: 600; transition: 0.3s;
 }
-
-.tab-btn.active {
-    background: var(--brand-orange);
-    color: white;
-}
+.tab-btn.active { background: var(--brand-orange); color: white; }
+.tab-btn:hover:not(.active) { color: white; }
 
 /* --- BOOKING CARD --- */
 .booking-card {
-    background: #1a1a1a;
-    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.05);
     border-radius: 16px;
-    padding: 20px;
+    padding: 25px;
     margin-bottom: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    display: flex; justify-content: space-between; align-items: center;
     transition: 0.3s;
 }
+.booking-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.1); }
 
-.booking-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(255,255,255,0.2);
+.booking-left { display: flex; gap: 20px; align-items: center; }
+
+.date-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+    padding: 15px; border-radius: 12px;
+    text-align: center; min-width: 80px;
 }
+.b-day { display: block; font-size: 1.6rem; font-family: var(--font-heading); font-weight: 700; color: var(--brand-gold); }
+.b-month { display: block; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; }
 
-.booking-info {
-    display: flex;
-    gap: 20px;
-    align-items: center;
+.details-box h3 { font-size: 1.2rem; margin-bottom: 8px; font-family: var(--font-heading); }
+.details-box small { color: #64748b; font-size: 0.8rem; }
+.meta-info { display: flex; gap: 15px; color: var(--text-muted); font-size: 0.9rem; }
+.meta-info span i { color: var(--brand-orange); margin-right: 6px; }
+
+.booking-right { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+
+/* Status Badges */
+.status-badge { padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.status-badge.pending { background: rgba(234, 179, 8, 0.1); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.2); }
+.status-badge.confirmed { background: rgba(34, 197, 94, 0.1); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.2); }
+.status-badge.cooking { background: rgba(249, 115, 22, 0.1); color: #f97316; border: 1px solid rgba(249, 115, 22, 0.2); animation: pulse 2s infinite; }
+.status-badge.completed { background: rgba(148, 163, 184, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2); }
+.status-badge.rejected { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+/* Buttons */
+.card-actions { display: flex; gap: 8px; }
+
+.btn-icon-text {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.05);
+    color: var(--text-muted); padding: 8px 16px; border-radius: 8px;
+    font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+    display: flex; align-items: center; gap: 6px;
 }
+.btn-icon-text:hover { background: rgba(255,255,255,0.1); color: white; }
 
-.booking-date {
-    background: rgba(255,255,255,0.05);
-    padding: 15px;
-    border-radius: 12px;
-    text-align: center;
-    min-width: 80px;
+.btn-action {
+    padding: 8px 16px; border-radius: 8px; border: none;
+    font-weight: 600; cursor: pointer; font-size: 0.85rem;
+    display: inline-flex; align-items: center; gap: 8px; transition: 0.2s;
 }
-.b-day { display: block; font-size: 1.5rem; font-weight: 700; color: var(--brand-gold); }
-.b-month { display: block; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); }
+.btn-action.start { background: var(--brand-orange); color: white; }
+.btn-action.start:hover { background: #ea580c; }
+.btn-action.rate { background: var(--brand-gold); color: #1e293b; }
 
-.booking-details h3 { font-size: 1.2rem; margin-bottom: 5px; }
-.meta-row { color: var(--text-muted); font-size: 0.9rem; display: flex; gap: 15px; }
-.meta-row i { color: var(--brand-orange); margin-right: 5px; }
+/* COMPLETE BUTTON STYLE */
+.btn-action.complete { background: #22c55e; color: #0f172a; }
+.btn-action.complete:hover { background: #16a34a; }
 
-.booking-status {
-    text-align: right;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
+/* --- MODALS --- */
+.modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px);
+    z-index: 2000; display: flex; justify-content: center; align-items: center;
 }
+.hidden { display: none !important; }
 
-.status-badge {
-    padding: 5px 10px;
-    border-radius: 6px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
+.modal-content {
+    background: #1e293b; width: 90%; max-width: 500px; padding: 25px;
+    border-radius: 16px; border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    animation: slideUp 0.3s ease-out;
 }
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-.status-badge.pending { background: rgba(241, 196, 15, 0.15); color: #f1c40f; }
-.status-badge.confirmed { background: rgba(46, 204, 113, 0.15); color: #2ecc71; }
-.status-badge.completed { background: rgba(255,255,255,0.1); color: #aaa; }
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; }
+.modal-header h3 { font-family: var(--font-heading); font-size: 1.2rem; display: flex; align-items: center; gap: 10px; }
+.close-icon { cursor: pointer; color: var(--text-muted); transition: 0.2s; }
+.close-icon:hover { color: white; }
 
-.btn-chat {
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.1);
-    color: white;
-    padding: 8px 16px;
-    border-radius: 20px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: 0.3s;
-}
+.modal-body { font-size: 0.95rem; line-height: 1.6; color: #cbd5e1; }
+.modal-footer { margin-top: 25px; }
 
-.btn-chat:hover { background: var(--brand-orange); border-color: var(--brand-orange); }
+.btn-secondary { background: rgba(255,255,255,0.05); color: white; border: none; padding: 12px; border-radius: 8px; cursor: pointer; transition: 0.2s; font-weight: 600; }
+.btn-secondary:hover { background: rgba(255,255,255,0.1); }
+.full-width { width: 100%; }
+
+/* Star Rating */
+.star-rating { display: flex; justify-content: center; gap: 8px; margin: 20px 0; font-size: 1.8rem; color: #475569; cursor: pointer; }
+.star-rating i:hover, .star-rating i.active { color: var(--brand-gold); transform: scale(1.1); transition: 0.2s; }
+.dark-input { width: 100%; background: #0f172a; border: 1px solid #334155; color: white; padding: 12px; border-radius: 8px; outline: none; font-family: var(--font-body); }
+.btn-primary { background: var(--brand-orange); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.btn-text { background: none; border: none; color: var(--text-muted); margin-top: 10px; cursor: pointer; width: 100%; }
 
 /* --- CHAT DRAWER --- */
 .chat-drawer {
-    position: fixed;
-    top: 0;
-    right: -400px; /* Hidden off-screen */
-    width: 350px;
-    height: 100vh;
-    background: #121212;
-    border-left: 1px solid rgba(255,255,255,0.1);
-    z-index: 1001;
-    transition: right 0.3s ease-in-out;
-    display: flex;
-    flex-direction: column;
-    box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+    position: fixed; top: 0; right: -400px; width: 380px; height: 100vh;
+    background: #1e293b; border-left: 1px solid rgba(255,255,255,0.1);
+    z-index: 2001; transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,0.5);
 }
-
 .chat-drawer.open { right: 0; }
 
-.chat-header {
-    padding: 20px;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #1a1a1a;
-}
+.chat-header { padding: 20px; background: #0f172a; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+.chat-user-info { display: flex; gap: 12px; align-items: center; }
+.chat-avatar { width: 40px; height: 40px; background: var(--brand-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; }
+.status-indicator { font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+.dot.online { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; }
 
-.chat-user-info { display: flex; gap: 10px; align-items: center; }
-.chat-avatar { width: 35px; height: 35px; background: var(--brand-orange); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
-.status-dot { display: inline-block; width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; margin-right: 3px; }
-
-.close-chat { background: none; border: none; color: #aaa; font-size: 1.2rem; cursor: pointer; }
-
-.chat-messages {
-    flex: 1;
-    padding: 20px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.message { max-width: 80%; padding: 10px 15px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; }
+.chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; background: #1e293b; }
+.message { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; position: relative; }
 .message.received { background: rgba(255,255,255,0.05); align-self: flex-start; border-bottom-left-radius: 2px; }
 .message.sent { background: var(--brand-orange); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
 
-.chat-input-area {
-    padding: 15px;
-    border-top: 1px solid rgba(255,255,255,0.1);
-    display: flex;
-    gap: 10px;
-    background: #1a1a1a;
-}
-
-.chat-input-area input {
-    flex: 1;
-    background: #050505;
-    border: 1px solid #333;
-    padding: 10px;
-    border-radius: 20px;
-    color: white;
-    outline: none;
-}
-
-.chat-input-area button {
-    background: var(--brand-orange);
-    border: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    color: white;
-    cursor: pointer;
-}
-
-.chat-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.5);
-    z-index: 1000;
-    backdrop-filter: blur(3px);
-}
-
-.nav-links-desktop a { margin-right: 20px; color: #aaa; text-decoration: none; font-weight: 500; }
-.nav-links-desktop a.active { color: var(--brand-orange); }
+.chat-input-area { padding: 15px; background: #0f172a; border-top: 1px solid rgba(255,255,255,0.05); display: flex; gap: 10px; }
+.chat-input-area input { flex: 1; background: #1e293b; border: 1px solid #334155; padding: 12px; border-radius: 25px; color: white; outline: none; }
+.btn-send { width: 45px; height: 45px; border-radius: 50%; background: var(--brand-orange); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
 /* Responsive */
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+    .booking-card { flex-direction: column; align-items: flex-start; gap: 20px; }
+    .booking-right { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
     .chat-drawer { width: 100%; right: -100%; }
-    .chat-drawer.open { right: 0; }
-}
-/* ADD THIS TO THE BOTTOM OF THE FILE */
-
-/* 1. Force the hidden class to work even if style.css fails */
-.hidden {
-    display: none !important;
-}
-
-/* 2. If you want to REMOVE the blur effect from the background when chatting: */
-.chat-overlay {
-    backdrop-filter: none !important; /* Removes blur */
-    background: rgba(0, 0, 0, 0.7) !important; /* Makes it just dark instead */
+    .logo-center { display: none; }
 }

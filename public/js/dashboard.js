@@ -1,76 +1,170 @@
-const chefsGrid = document.getElementById('chefsGrid');
-const chefCount = document.getElementById('chef-count');
-const searchInput = document.getElementById('searchInput');
-let allChefs = [];
+let allChefsData = []; // Master list to store fetched chefs
 
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("Dashboard Loaded. Fetching chefs...");
-    fetchChefs();
+    // 1. Auth Guard & User Info
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+        window.location.href = 'login.html';
+        return;
+    }
+    const user = JSON.parse(userStr);
+    
+    // Update Navbar Info
+    const nameDisplay = document.getElementById('userNameDisplay');
+    const avatarDisplay = document.getElementById('userAvatar');
+    
+    if(nameDisplay) nameDisplay.innerText = user.name;
+    if(avatarDisplay) avatarDisplay.innerText = user.name.charAt(0).toUpperCase();
+
+    // 2. Fetch Chefs
+    loadChefs();
+    
+    // 3. Setup Search Listener
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            handleSearch(searchTerm);
+        });
+    }
+
+    // 4. Setup Logout Modal Listener
+    const confirmBtn = document.getElementById('confirmLogoutBtn');
+    if(confirmBtn) {
+        confirmBtn.addEventListener('click', performLogout);
+    }
 });
 
-async function fetchChefs() {
+// --- FETCH DATA ---
+async function loadChefs() {
+    const grid = document.getElementById('chefsGrid');
+    const countSpan = document.getElementById('chef-count');
+    
     try {
-        const res = await fetch('/api/chefs/public');
-        console.log("API Response Status:", res.status);
+        const res = await fetch('http://localhost:3000/api/chefs');
+        allChefsData = await res.json(); // Store in global variable
         
-        const data = await res.json();
-        console.log("Chefs Data:", data);
+        // Initial Render
+        renderChefs(allChefsData);
 
-        allChefs = data;
-        renderChefs(allChefs);
-    } catch (error) {
-        console.error("Fetch Error:", error);
-        chefsGrid.innerHTML = '<p style="color:red">Error loading chefs. Check console.</p>';
+    } catch (err) {
+        console.error(err);
+        grid.innerHTML = '<p style="color:#ef4444; text-align:center;">Server connection failed.</p>';
     }
 }
 
-function renderChefs(data) {
-    chefsGrid.innerHTML = '';
-    chefCount.innerText = data.length;
+// --- RENDER LOGIC ---
+function renderChefs(chefsToRender) {
+    const grid = document.getElementById('chefsGrid');
+    const countSpan = document.getElementById('chef-count');
 
-    if (data.length === 0) {
-        chefsGrid.innerHTML = '<p style="color:#aaa; font-size:1.2rem;">No verified chefs found. <br><small>Ask admin to approve pending chefs.</small></p>';
+    // Update Count
+    if(countSpan) countSpan.innerText = chefsToRender.length;
+
+    // Empty State Check
+    if (chefsToRender.length === 0) {
+        grid.innerHTML = `
+            <div class="loading-state">
+                <i class="fas fa-search" style="font-size:2rem; margin-bottom:15px; opacity:0.5;"></i>
+                <p>No chefs found matching your search.</p>
+            </div>`;
         return;
     }
 
-    data.forEach(chef => {
-        // Fallback for missing user data
-        const name = chef.user ? chef.user.name : "Unknown Chef"; 
-        const image = "https://ui-avatars.com/api/?name=" + name.replace(" ", "+");
-        const cuisine = (chef.specialties && chef.specialties.length > 0) ? chef.specialties[0] : "Multi-Cuisine";
-        const price = chef.hourlyRate || 500;
+    // Generate HTML
+    grid.innerHTML = chefsToRender.map(chef => {
+        const avatar = `https://ui-avatars.com/api/?name=${chef.name.replace(" ", "+")}&background=random`;
+        const profile = chef.chefProfile || {};
+        
+        // Rating
+        const rating = profile.rating || 0;
+        const reviewCount = profile.reviewCount || 0;
+        
+        // Online Status
+        const isOnline = profile.isOnline === true;
+        
+        // Logic for badges and buttons
+        const statusBadge = isOnline 
+            ? `<div class="status-badge online"><span class="pulse"></span> Online</div>`
+            : `<div class="status-badge offline"><i class="far fa-clock"></i> Offline</div>`;
+        
+        const btnState = isOnline ? '' : 'disabled';
+        const btnText = isOnline ? 'View Profile' : 'Unavailable';
+        const imgFilter = isOnline ? '' : 'filter: grayscale(100%);';
 
-        const card = document.createElement('div');
-        card.className = 'chef-card';
-        card.innerHTML = `
-            <img src="${image}" alt="${name}" class="card-image">
+        // Menu/Specialties
+        const specialties = profile.menu && profile.menu.length > 0 
+            ? profile.menu.slice(0, 2).map(d => d.name).join(", ") 
+            : "Multi-Cuisine";
+
+        return `
+        <div class="chef-card">
+            <div class="card-img-wrapper">
+                <img src="${avatar}" alt="${chef.name}" style="${imgFilter}">
+                ${statusBadge}
+            </div>
+            
             <div class="card-content">
-                <div class="card-header">
-                    <h3>${name}</h3>
-                    <span class="rating"><i class="fas fa-star"></i> 4.8</span>
+                <div class="card-title">
+                    <h3>Chef ${chef.name}</h3>
+                    <div class="rating-pill">
+                        <i class="fas fa-star"></i> ${rating > 0 ? rating : 'New'}
+                        <span style="color:#64748b">(${reviewCount})</span>
+                    </div>
                 </div>
-                <span class="cuisine-tag">${cuisine}</span>
+                
+                <span class="specialty"><i class="fas fa-utensils" style="margin-right:5px; color:var(--brand-orange)"></i> ${specialties}</span>
+                
                 <div class="card-footer">
-                    <span class="price">₹${price}<span style="font-size:0.8rem; font-weight:400; color:#aaa;">/hr</span></span>
-                    <!-- Note: We use chef._id (ChefProfile ID) here -->
-                    <button class="btn-sm" onclick="goToProfile('${chef._id}')">View Profile</button>
+                    <span class="price">₹${profile.hourlyRate || 500}<small>/hr</small></span>
+                    <button class="btn-view" ${btnState} onclick="viewChefProfile('${chef._id}')">
+                        ${btnText}
+                    </button>
                 </div>
             </div>
+        </div>
         `;
-        chefsGrid.appendChild(card);
-    });
+    }).join('');
 }
 
-window.goToProfile = function(id) {
-    localStorage.setItem('selectedChefId', id);
+// --- SEARCH FILTER LOGIC ---
+function handleSearch(term) {
+    if(!term) {
+        // If search is empty, show all
+        renderChefs(allChefsData);
+        return;
+    }
+
+    const filtered = allChefsData.filter(chef => {
+        const nameMatch = chef.name.toLowerCase().includes(term);
+        
+        // Also search in their menu items (e.g., searching "Pizza" should show Italian chefs)
+        const menuMatch = chef.chefProfile.menu && chef.chefProfile.menu.some(dish => 
+            dish.name.toLowerCase().includes(term)
+        );
+
+        return nameMatch || menuMatch;
+    });
+
+    renderChefs(filtered);
+}
+
+// Navigate to Profile
+window.viewChefProfile = function(chefId) {
+    localStorage.setItem('selectedChefId', chefId);
     window.location.href = 'chef-profile.html';
 }
 
-searchInput.addEventListener('input', (e) => {
-    const term = e.target.value.toLowerCase();
-    const filtered = allChefs.filter(chef => {
-        const name = chef.user ? chef.user.name.toLowerCase() : "";
-        return name.includes(term);
-    });
-    renderChefs(filtered);
-});
+// --- LOGOUT MODAL FUNCTIONS ---
+window.openLogoutModal = function() {
+    document.getElementById('logoutModal').classList.remove('hidden');
+}
+
+window.closeLogoutModal = function() {
+    document.getElementById('logoutModal').classList.add('hidden');
+}
+
+function performLogout() {
+    localStorage.removeItem('user');
+    window.location.href = 'index.html';
+}

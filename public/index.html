@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cloud Chef | Private Dining Redefined</title>
+    <title>Chef@Home | Private Dining Redefined</title>
     
     <!-- Google Fonts: 'Outfit' for headings, 'Inter' for body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,8 +40,8 @@
             <h1 class="fade-in-up">Dining, <br> <span class="gradient-text">Elevated.</span></h1>
             <p class="fade-in-up delay-1">Experience 5-star cuisine in the comfort of your own home. Verified chefs, fresh ingredients, unforgettable memories.</p>
             <div class="hero-buttons fade-in-up delay-2">
-                <button class="btn-primary">Find a Chef <i class="fas fa-arrow-right"></i></button>
-                <button class="btn-secondary">How it Works</button>
+                <a href="login.html"><button class="btn-primary">Find a Chef <i class="fas fa-arrow-right"></i></button></a>
+                <!-- <button class="btn-secondary">How it Works</button> -->
             </div>
         </div>
     </header>
@@ -75,7 +75,7 @@
         <div class="container about-grid">
             <div class="about-content">
                 <h2 class="section-title" style="text-align: left;">More Than Just <br><span class="gradient-text">Food.</span></h2>
-                <p>We started Cloud Chef because we were tired of the "Restaurant Anxiety"—noisy crowds, questionable hygiene, and rushed service.</p>
+                <p>We started Chef@Home because we were tired of the "Restaurant Anxiety"—noisy crowds, questionable hygiene, and rushed service.</p>
                 <br>
                 <p>We believe food is intimate. It brings families together. By connecting you with passionate local chefs, we aren't just delivering a meal; we are delivering an experience, a story, and a memory created right in your kitchen.</p>
                 <div class="stats-row">
@@ -91,7 +91,7 @@
             </div>
             <div class="about-image">
                 <!-- Placeholder for a chef image -->
-                <img src="../images/hero-bg.jpg" alt="" srcset="">
+                <img src="../images/chef-cooking.jpg" alt="" srcset="">
 
                 <div class="image-card">
                     <i class="fas fa-quote-left quote-icon"></i>
@@ -142,7 +142,7 @@
                 <h2>Have Questions?</h2>
                 <p style="color: var(--text-muted); margin-bottom: 20px;">Whether you're a host or a chef, we're here to help.</p>
                 
-                <form>
+                <form id="contactForm">
                     <div class="input-group">
                         <input type="text" placeholder="Your Name" required>
                         <input type="email" placeholder="Email Address" required>
@@ -162,7 +162,7 @@
                 <a href="#">Terms of Service</a>
                 <a href="#">Chef Guidelines</a>
             </div>
-            <p>&copy; 2025 Cloud Chef Inc. Redefining home dining.</p>
+            <p>&copy; 2025 Chef@Home Inc. Redefining home dining.</p>
             <div class="socials">
                 <i class="fab fa-instagram"></i>
                 <i class="fab fa-twitter"></i>
@@ -170,6 +170,43 @@
             </div>
         </div>
     </footer>
+<script>
+    const contactForm = document.getElementById('contactForm');
+    if(contactForm) {
+        contactForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Get values from inputs (Ensure your inputs have IDs or use querySelector)
+            // Assuming your inputs are: input[type="text"], input[type="email"], textarea
+            const name = contactForm.querySelector('input[type="text"]').value;
+            const email = contactForm.querySelector('input[type="email"]').value;
+            const message = contactForm.querySelector('textarea').value;
+            const btn = contactForm.querySelector('button');
 
+            const originalText = btn.innerText;
+            btn.innerText = "Sending...";
+
+            try {
+                const res = await fetch('http://localhost:3000/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+
+                if(res.ok) {
+                    alert("Message sent! We will contact you shortly.");
+                    contactForm.reset();
+                } else {
+                    alert("Failed to send message.");
+                }
+            } catch(err) {
+                console.error(err);
+                alert("Error connecting to server.");
+            } finally {
+                btn.innerText = originalText;
+            }
+        });
+    }
+</script>
 </body>
 </html>

@@ -3,73 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Bookings | Cloud Chef</title>
+    <title>My Bookings | Chef@Home</title>
     
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/bookings.css">
+    
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
 </head>
 <body>
 
-    <!-- Navbar -->
-    <nav class="app-navbar">
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+
+    <nav class="app-navbar glass-nav">
         <div class="container nav-content">
-            <div class="logo">
-                <a href="dashboard.html" style="text-decoration: none; color: inherit;">
-                    <i class="fas fa-fire-alt"></i> Cloud<span>Chef</span>
+            <div class="nav-left">
+                <a href="dashboard.html" class="back-link">
+                    <i class="fas fa-arrow-left"></i> <span>Back to Home</span>
                 </a>
             </div>
-            <div class="nav-links-desktop">
-                <a href="dashboard.html">Find Chefs</a>
-                <a href="#" class="active">My Bookings</a>
+            
+            <div class="logo-center">
+                <i class="fas fa-fire-burner"></i> Chef<span>@Home</span>
             </div>
+
             <div class="user-profile">
-                <div class="avatar">R</div>
+                <div class="avatar" id="navUserAvatar">U</div>
+                <button class="btn-icon-logout" onclick="performLogout()" title="Log Out">
+                    <i class="fas fa-power-off"></i>
+                </button>
             </div>
         </div>
     </nav>
 
     <div class="container main-content">
         <header class="page-header">
-            <h1>My Kitchen Schedule</h1>
-            <div class="tabs">
+            <div class="header-text">
+                <h1>My Schedule</h1>
+                <p class="text-muted">Manage your upcoming meals and history.</p>
+            </div>
+            
+            <div class="tabs glass-card-sm">
                 <button class="tab-btn active" onclick="switchTab('upcoming')">Upcoming</button>
                 <button class="tab-btn" onclick="switchTab('history')">History</button>
             </div>
         </header>
 
-        <!-- Bookings List -->
         <div id="bookingsList" class="bookings-container">
-            <!-- JS will populate this -->
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <p>Syncing your calendar...</p>
+            </div>
         </div>
     </div>
 
-    <!-- CHAT DRAWER (Hidden by default) -->
+    <div id="detailsModal" class="modal-overlay hidden" onclick="closeDetails()">
+        <div class="modal-content glass-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3><i class="fas fa-receipt"></i> Booking Details</h3>
+                <i class="fas fa-times close-icon" onclick="closeDetails()"></i>
+            </div>
+            
+            <div id="modalContent" class="modal-body">
+                </div>
+
+            <div class="modal-footer">
+                <button class="btn-secondary full-width" onclick="closeDetails()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="reviewModal" class="modal-overlay hidden">
+        <div class="modal-content glass-card text-center" style="max-width: 400px;">
+            <div class="modal-header-center">
+                <h3>Rate Your Experience</h3>
+                <p class="text-muted-sm">How was the food and service?</p>
+            </div>
+            
+            <div class="star-rating">
+                <i class="fas fa-star" onclick="setRating(1)" id="star1"></i>
+                <i class="fas fa-star" onclick="setRating(2)" id="star2"></i>
+                <i class="fas fa-star" onclick="setRating(3)" id="star3"></i>
+                <i class="fas fa-star" onclick="setRating(4)" id="star4"></i>
+                <i class="fas fa-star" onclick="setRating(5)" id="star5"></i>
+            </div>
+            
+            <textarea id="reviewComment" class="dark-input" rows="3" placeholder="Write a short review... (optional)"></textarea>
+            
+            <button class="btn-primary full-width" style="margin-top: 20px;" onclick="submitReview()">Submit Review</button>
+            <button class="btn-text" onclick="closeReviewModal()">Cancel</button>
+        </div>
+    </div>
+
     <div id="chatDrawer" class="chat-drawer">
         <div class="chat-header">
             <div class="chat-user-info">
                 <div class="chat-avatar" id="chatAvatar">C</div>
                 <div>
                     <h4 id="chatChefName">Chef Name</h4>
-                    <span class="status-dot online"></span> <small>Online</small>
+                    <span class="status-indicator"><span class="dot online"></span> Online</span>
                 </div>
             </div>
             <button class="close-chat" onclick="closeChat()"><i class="fas fa-times"></i></button>
         </div>
         
         <div class="chat-messages" id="chatMessages">
-            <!-- Messages go here -->
-        </div>
+            </div>
 
-        <form class="chat-input-area" onsubmit="sendMessage(event)">
-            <input type="text" id="msgInput" placeholder="Ask about ingredients..." autocomplete="off">
-            <button type="submit"><i class="fas fa-paper-plane"></i></button>
+        <form class="chat-input-area" id="chatForm">
+            <input type="text" id="msgInput" placeholder="Type a message..." autocomplete="off">
+            <button type="submit" class="btn-send"><i class="fas fa-paper-plane"></i></button>
         </form>
     </div>
 
-    <!-- Overlay for Chat -->
     <div id="chatOverlay" class="chat-overlay hidden" onclick="closeChat()"></div>
 
     <script src="js/bookings.js"></script>
